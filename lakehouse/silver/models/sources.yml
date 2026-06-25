@@ -1,0 +1,45 @@
+version: 2
+
+sources:
+  - name: bronze
+    description: "Raw Delta Lake Bronze layer — append-only, partitioned by date"
+    schema: bronze
+    tables:
+      - name: cms_claims
+        description: "CMS CCLF healthcare claims raw events"
+        external:
+          location: "read_parquet('s3://bronze/cms_claims/**/*.parquet', union_by_name=true)"
+        columns:
+          - name: claim_id
+            description: "Unique claim identifier (UUID)"
+            tests: [not_null]
+          - name: member_id
+            tests: [not_null]
+          - name: billed_amount
+            tests: [not_null]
+          - name: event_timestamp
+            tests: [not_null]
+
+      - name: financial_txn
+        description: "Financial transactions raw events"
+        external:
+          location: "read_parquet('s3://bronze/financial_txn/**/*.parquet', union_by_name=true)"
+        columns:
+          - name: transaction_id
+            tests: [not_null, unique]
+          - name: account_id
+            tests: [not_null]
+          - name: amount
+            tests: [not_null]
+
+      - name: supply_telemetry
+        description: "IoT supply chain telemetry raw events"
+        external:
+          location: "read_parquet('s3://bronze/supply_telemetry/**/*.parquet', union_by_name=true)"
+        columns:
+          - name: event_id
+            tests: [not_null]
+          - name: device_id
+            tests: [not_null]
+          - name: reading
+            tests: [not_null]

@@ -1,0 +1,49 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.egg
+*.egg-info/
+dist/
+build/
+*.whl
+.venv/
+venv/
+env/
+
+# dbt
+target/
+dbt_packages/
+logs/
+*.duckdb
+*.duckdb.wal
+
+# Secrets / credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets.yml
+credentials.json
+
+# Great Expectations / temp
+uncommitted/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Docker volumes / generated data
+infra/data/
+infra/minio-data/
+infra/postgres-data/
+infra/kafka-data/
+*.log

@@ -1,0 +1,126 @@
+name: CI Pipeline
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+env:
+  MINIO_ENDPOINT: http://localhost:9000
+  MINIO_ACCESS_KEY: lakehouse_admin
+  MINIO_SECRET_KEY: LakehouseSecret123!
+  KAFKA_BROKERS: localhost:9092
+  OLLAMA_BASE_URL: http://localhost:11434
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install ruff
+      - run: ruff check . --ignore E501,E402
+
+  test-ingestion:
+    name: Test Ingestion
+    runs-on: ubuntu-latest
+    services:
+      kafka:
+        image: confluentinc/cp-kafka:7.6.1
+        env:
+          KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+          KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092
+          KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+        ports:
+          - 9092:9092
+      zookeeper:
+        image: confluentinc/cp-zookeeper:7.6.1
+        env:
+          ZOOKEEPER_CLIENT_PORT: 2181
+        ports:
+          - 2181:2181
+      minio:
+        image: minio/minio:latest
+        env:
+          MINIO_ROOT_USER: lakehouse_admin
+          MINIO_ROOT_PASSWORD: LakehouseSecret123!
+        ports:
+          - 9000:9000
+        options: --health-cmd "curl -f http://localhost:9000/minio/health/live" --health-interval 10s --health-timeout 5s --health-retries 5
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Create MinIO buckets
+        run: |
+          pip install boto3
+          python -c "
+          import boto3
+          s3 = boto3.client('s3', endpoint_url='http://localhost:9000', aws_access_key_id='lakehouse_admin', aws_secret_access_key='LakehouseSecret123!')
+          for bucket in ['bronze','silver','gold','checkpoints','great-expectations']:
+              try: s3.create_bucket(Bucket=bucket)
+              except: pass
+          print('Buckets created')
+          "
+      - name: Run ingestion tests
+        run: pytest tests/test_ingestion.py -v --tb=short
+
+  test-quality:
+    name: Test DQ Engine
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Run quality tests (mocked LLM)
+        run: pytest tests/test_quality.py -v --tb=short -k "not integration"
+
+  test-api:
+    name: Test FastAPI
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install fastapi uvicorn httpx pytest python-jose passlib prometheus-fastapi-instrumentator
+      - name: Run API tests
+        run: pytest tests/test_api.py -v --tb=short
+
+  dbt-compile:
+    name: dbt Compile
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install dbt-core==1.7.0 dbt-duckdb==1.7.0
+      - name: dbt compile (DuckDB target)
+        run: |
+          cd lakehouse
+          dbt compile --profiles-dir . --target dev
+
+  docker-build:
+    name: Docker Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build FastAPI image
+        run: docker build -t lakehouse-api:${{ github.sha }} ./api
+      - name: Build Streamlit image
+        run: docker build -t lakehouse-dashboard:${{ github.sha }} ./dashboard

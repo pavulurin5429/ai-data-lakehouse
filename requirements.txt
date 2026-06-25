@@ -1,0 +1,59 @@
+# ─── Streaming + Lakehouse ────────────────────────────────────────────────────
+pyspark==3.5.1
+delta-spark==3.1.0
+deltalake==0.18.0
+kafka-python==2.0.2
+pyarrow==16.1.0
+
+# ─── dbt ─────────────────────────────────────────────────────────────────────
+dbt-core==1.7.17
+dbt-duckdb==1.7.4
+dbt-spark==1.7.1
+
+# ─── LLM + DQ ────────────────────────────────────────────────────────────────
+langchain==0.2.6
+langchain-community==0.2.6
+langchain-anthropic==0.1.20
+ollama==0.2.1
+great-expectations==0.18.19
+ydata-profiling==4.8.1
+
+# ─── API ─────────────────────────────────────────────────────────────────────
+fastapi==0.111.0
+uvicorn[standard]==0.30.1
+python-jose[cryptography]==3.3.0
+passlib[bcrypt]==1.7.4
+python-multipart==0.0.9
+httpx==0.27.0
+pydantic==2.7.4
+prometheus-fastapi-instrumentator==7.0.0
+
+# ─── Dashboard ────────────────────────────────────────────────────────────────
+streamlit==1.35.0
+pyvis==0.3.2
+altair==5.3.0
+
+# ─── Catalog ─────────────────────────────────────────────────────────────────
+openmetadata-ingestion==1.3.3
+
+# ─── GitHub Issues ────────────────────────────────────────────────────────────
+PyGithub==2.3.0
+
+# ─── Storage + Infra ─────────────────────────────────────────────────────────
+boto3==1.34.131
+minio==7.2.7
+
+# ─── Airflow ─────────────────────────────────────────────────────────────────
+apache-airflow==2.9.1
+apache-airflow-providers-apache-spark==4.7.1
+apache-airflow-providers-slack==8.4.0
+
+# ─── Data ─────────────────────────────────────────────────────────────────────
+pandas==2.2.2
+numpy==1.26.4
+faker==25.2.0
+
+# ─── Testing ─────────────────────────────────────────────────────────────────
+pytest==8.2.2
+pytest-cov==5.0.0
+pytest-asyncio==0.23.7

@@ -1,0 +1,28 @@
+name: Daily DQ Scan
+
+on:
+  schedule:
+    - cron: "0 6 * * *"   # 6 AM UTC daily
+  workflow_dispatch:       # Manual trigger
+
+jobs:
+  trigger-dq:
+    name: Trigger Airflow DQ Orchestrator
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger DQ DAG via Airflow REST API
+        run: |
+          curl -s -o /dev/null -w "%{http_code}" \
+            -X POST "http://${{ secrets.AIRFLOW_HOST }}/api/v1/dags/dq_orchestrator/dagRuns" \
+            -H "Content-Type: application/json" \
+            -H "Authorization: Basic $(echo -n admin:${{ secrets.AIRFLOW_PASSWORD }} | base64)" \
+            -d "{\"conf\": {\"triggered_by\": \"github_actions\", \"run_date\": \"$(date -u +%Y-%m-%d)\"}}"
+      - name: Wait and check result
+        run: |
+          sleep 120
+          STATUS=$(curl -s \
+            -H "Authorization: Basic $(echo -n admin:${{ secrets.AIRFLOW_PASSWORD }} | base64)" \
+            "http://${{ secrets.AIRFLOW_HOST }}/api/v1/dags/dq_orchestrator/dagRuns?limit=1" | \
+            python3 -c "import sys,json; runs=json.load(sys.stdin)['dag_runs']; print(runs[0]['state'] if runs else 'unknown')")
+          echo "DQ DAG state: $STATUS"
+          if [ "$STATUS" = "failed" ]; then exit 1; fi

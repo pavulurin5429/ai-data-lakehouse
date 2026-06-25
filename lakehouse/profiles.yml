@@ -1,0 +1,26 @@
+lakehouse:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: /tmp/lakehouse_dev.duckdb
+      threads: 4
+      extensions:
+        - httpfs
+      settings:
+        s3_endpoint: "localhost:9000"
+        s3_access_key_id: "lakehouse_admin"
+        s3_secret_access_key: "LakehouseSecret123!"
+        s3_use_ssl: false
+        s3_url_style: "path"
+        s3_region: "us-east-1"
+    spark:
+      type: spark
+      method: thrift
+      host: spark-master
+      port: 10000
+      user: spark
+      schema: silver
+      threads: 4
+      connect_retries: 5
+      connect_timeout: 60

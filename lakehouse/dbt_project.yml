@@ -1,0 +1,32 @@
+name: lakehouse
+version: "1.0.0"
+config-version: 2
+
+profile: lakehouse
+
+model-paths: ["silver/models", "gold/models"]
+analysis-paths: ["analyses"]
+test-paths: ["tests"]
+seed-paths: ["seeds"]
+macro-paths: ["macros"]
+snapshot-paths: ["snapshots"]
+
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+on-run-start:
+  - "CREATE SCHEMA IF NOT EXISTS bronze"
+  - "CREATE OR REPLACE VIEW bronze.cms_claims AS SELECT * FROM read_parquet('s3://bronze/cms_claims/**/*.parquet', union_by_name=true)"
+  - "CREATE OR REPLACE VIEW bronze.financial_txn AS SELECT * FROM read_parquet('s3://bronze/financial_txn/**/*.parquet', union_by_name=true)"
+  - "CREATE OR REPLACE VIEW bronze.supply_telemetry AS SELECT * FROM read_parquet('s3://bronze/supply_telemetry/**/*.parquet', union_by_name=true)"
+
+models:
+  lakehouse:
+    silver:
+      +materialized: table
+      +schema: silver
+      +tags: ["silver"]
+    gold:
+      +materialized: table
+      +schema: gold
+      +tags: ["gold"]
